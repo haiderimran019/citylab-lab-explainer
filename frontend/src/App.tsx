@@ -1,4 +1,5 @@
 // App shell: dark sidebar on desktop, dark top bar + bottom tabs on phones; report loading and chat.
+import { Analytics } from '@vercel/analytics/react'
 import { House, Printer, Settings, WifiOff, Workflow } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from './api'
@@ -257,6 +258,7 @@ export default function App() {
           <div className="-mx-6 -mb-6 h-[calc(100dvh-6.5rem)] bg-[#f5f5fa]">{chatPanel}</div>
         </Sheet>
       )}
+      <Analytics />
     </div>
   )
 }
