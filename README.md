@@ -1,5 +1,7 @@
 # CityLab Lab Report Explainer
 
+[![CI](https://github.com/haiderimran019/citylab-lab-explainer/actions/workflows/ci.yml/badge.svg)](https://github.com/haiderimran019/citylab-lab-explainer/actions/workflows/ci.yml)
+
 > **Code does the medical math. AI only does the talking.**
 
 **Live app:** https://citylab-lab-explainer.vercel.app · **API docs:** https://citylab-lab-explainer.vercel.app/api/docs
