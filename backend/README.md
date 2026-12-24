@@ -98,3 +98,5 @@ Single local server (optional): after `npm run build` in `frontend/`, the same u
 - The diagnosis detector is pattern-based; unusual phrasings could pass it (the prompt also forbids diagnosis, and the disclaimer is always shown).
 - Rate limiting and the explanation cache are in memory, per server instance (on serverless they reset when an instance is recycled).
 - Reports for ages outside 18–100 cannot be classified (the files only have adult ranges).
+- Comparing refuses the same person if the name is spelled differently in the two reports (we prefer safe), and can't check anything if a report has no name or record number.
+- Report dates are read only as `YYYY-MM-DD`, so two reports added in the wrong order are caught only when both use it.
