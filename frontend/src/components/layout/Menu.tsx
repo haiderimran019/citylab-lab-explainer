@@ -1,6 +1,7 @@
-// A small popover menu (used for the phone ⋯ button).
+// A small popover menu: the phone ⋯ button, and labelled buttons such as Export.
 import { EllipsisVertical } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Button } from '../ui/Button'
 
 export interface MenuItem {
   label: string
@@ -9,7 +10,14 @@ export interface MenuItem {
   checked?: boolean
 }
 
-export function Menu({ items, label = 'More options' }: { items: MenuItem[]; label?: string }) {
+interface MenuProps {
+  items: MenuItem[]
+  label?: string
+  /** Shows a labelled button with this icon instead of the ⋯ icon. */
+  icon?: ReactNode
+}
+
+export function Menu({ items, label = 'More options', icon }: MenuProps) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -28,18 +36,24 @@ export function Menu({ items, label = 'More options' }: { items: MenuItem[]; lab
 
   return (
     <div ref={ref} className="relative">
-      <button
-        type="button"
-        aria-label={label}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className="inline-flex size-11 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 active:bg-white/15"
-      >
-        <EllipsisVertical className="size-5" />
-      </button>
+      {icon ? (
+        <Button aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {icon} {label}
+        </Button>
+      ) : (
+        <button
+          type="button"
+          aria-label={label}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+          className="inline-flex size-11 items-center justify-center rounded-xl text-slate-300 hover:bg-white/10 active:bg-white/15"
+        >
+          <EllipsisVertical className="size-5" />
+        </button>
+      )}
       {open && (
-        <div role="menu" className="absolute top-12 right-0 z-40 w-60 animate-fade-up rounded-2xl bg-white p-1.5 shadow-xl ring-1 ring-slate-200">
+        <div role="menu" className="absolute top-12 right-0 z-40 w-64 animate-fade-up rounded-2xl bg-white p-1.5 shadow-xl ring-1 ring-slate-200">
           {items.map((item) => (
             <button
               key={item.label}

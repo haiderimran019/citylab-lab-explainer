@@ -83,6 +83,21 @@ export interface GeneratedBy {
   model: string
 }
 
+/** POST /api/export?format= */
+export type ExportFormat = 'fhir' | 'csv'
+
+/** One report: a stored patient or pasted text, plus age/sex the user filled in. */
+export interface ReportRef extends Demographics {
+  patient_id: string | null
+  report_text: string | null
+}
+
+/** A file to save. */
+export interface DownloadFile {
+  name: string
+  content: Blob
+}
+
 /** GET /api/patients/{id}/analysis and POST /api/analyze */
 export interface Analysis {
   patient: Patient

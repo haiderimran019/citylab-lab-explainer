@@ -5,8 +5,9 @@ are fast. Explanations are added on top by `app.pipeline.explain`.
 """
 
 from app.config import settings
+from app.corpus import get_report
 from app.errors import AppError
-from app.models import Analysis, Lang, Patient, Sex
+from app.models import Analysis, Lang, Patient, ReportRef, Sex
 from app.pipeline.classify import classify_report
 from app.pipeline.explain import apply_explanation, explain
 from app.pipeline.extract import extract_tests_with_llm
@@ -72,3 +73,13 @@ def parse_pasted(report_text: str) -> ParsedReport:
             "No lab test results were found in this text. Please paste the report section that lists the tests.",
         )
     return parsed
+
+
+def resolve_report(ref: ReportRef) -> tuple[ParsedReport, str, str]:
+    """The report a request is about, as (parsed report, patient id, file name)."""
+    if ref.patient_id:
+        report = get_report(ref.patient_id)
+        return report.parsed, report.id, report.file
+    if ref.report_text and ref.report_text.strip():
+        return parse_pasted(ref.report_text), CUSTOM_ID, PASTED_FILE
+    raise AppError(422, "invalid_input", "Please open a patient or paste a report first.")

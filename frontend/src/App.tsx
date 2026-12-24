@@ -1,11 +1,11 @@
 // App shell: dark sidebar on desktop, dark top bar + bottom tabs on phones; report loading and chat.
-import { House, Printer, Settings, WifiOff, Workflow } from 'lucide-react'
+import { FileCode, FileSpreadsheet, House, Printer, Settings, WifiOff, Workflow } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from './api'
 import { toApiError, type ApiError } from './apiError'
 import { ChatPanel } from './components/chat/ChatPanel'
 import { BottomNav, type MobileTab } from './components/layout/BottomNav'
-import { Menu } from './components/layout/Menu'
+import { Menu, type MenuItem } from './components/layout/Menu'
 import { PatientList, type PatientListProps } from './components/layout/PatientList'
 import { SettingsSheet } from './components/layout/SettingsSheet'
 import { Sidebar } from './components/layout/Sidebar'
@@ -16,13 +16,14 @@ import { Sheet } from './components/ui/Sheet'
 import { Tour } from './components/ui/Tour'
 import { useToast } from './components/ui/toastContext'
 import { AddReportSheet } from './components/upload/AddReportSheet'
+import { saveFile } from './lib/download'
 import { patientLine } from './lib/format'
 import { useMediaQuery, useOnline, useStoredState } from './lib/hooks'
 import { useLang, useT } from './lib/i18n'
 import { navigate, useHashRoute } from './lib/route'
 import { useChat } from './lib/useChat'
 import { useReport, type ReportTarget } from './lib/useReport'
-import type { Analysis, Demographics, Health, PatientSummary } from './types'
+import type { Analysis, Demographics, ExportFormat, Health, PatientSummary } from './types'
 
 const NO_OVERRIDES: Demographics = { age: null, sex: null }
 
@@ -142,6 +143,26 @@ export default function App() {
 
   const recheck = (values: Demographics) => setOverrides({ key: targetKey, values: { ...activeOverrides, ...values } })
 
+  const exportAs = (format: ExportFormat) => {
+    if (!target) return
+    api
+      .exportReport(
+        {
+          patient_id: target.kind === 'patient' ? target.id : null,
+          report_text: target.kind === 'custom' ? target.text : null,
+          ...activeOverrides,
+        },
+        format,
+      )
+      .then(saveFile)
+      .catch((e: unknown) => toast.error(toApiError(e)))
+  }
+  const exports: MenuItem[] = [
+    { label: t('download.summary'), icon: <Printer className="size-5" />, onSelect: () => window.print() },
+    { label: t('export.csv'), icon: <FileSpreadsheet className="size-5" />, onSelect: () => exportAs('csv') },
+    { label: t('export.fhir'), icon: <FileCode className="size-5" />, onSelect: () => exportAs('fhir') },
+  ]
+
   const listProps: PatientListProps = {
     patients,
     error: patientsError,
@@ -166,6 +187,7 @@ export default function App() {
         onTogglePipeline={setShowPipeline}
         onRecheck={recheck}
         onAsk={() => setChatSheet(true)}
+        exports={exports}
         explainError={state.explainError}
         onRetryExplain={retryExplain}
         fromCache={state.fromCache}
@@ -198,7 +220,7 @@ export default function App() {
               items={[
                 { label: t('nav.home'), icon: <House className="size-5" />, onSelect: () => navigate({ kind: 'home' }) },
                 { label: t('how.it.works'), icon: <Workflow className="size-5" />, onSelect: () => setShowPipeline(!showPipeline), checked: showPipeline },
-                { label: t('download.summary'), icon: <Printer className="size-5" />, onSelect: () => window.print() },
+                ...(analysis ? exports : []),
                 { label: t('nav.settings'), icon: <Settings className="size-5" />, onSelect: () => setSettingsSheet(true) },
               ]}
             />

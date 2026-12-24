@@ -5,9 +5,12 @@ import type {
   AnalysisOptions,
   ChatResponse,
   Demographics,
+  DownloadFile,
   ExplainResponse,
+  ExportFormat,
   Health,
   PatientSummary,
+  ReportRef,
   Rules,
   UploadResponse,
 } from '../types'
@@ -113,6 +116,12 @@ export const mockApi = {
       report_text: 'Patient Full Name: Sam Lee\nRecorded Age: 30\nBiological Sex: Female\nHemoglobin: 13.2 g/dL\nPlatelet Count: [UNREADABLE] cells/mcL',
       extracted_by: 'mock/mock',
       warnings: ['1 part unreadable'],
+    }),
+
+  exportReport: (report: ReportRef, format: ExportFormat): Promise<DownloadFile> =>
+    delay({
+      name: `lab-results-${report.patient_id ?? 'custom'}.${format === 'csv' ? 'csv' : 'fhir.json'}`,
+      content: new Blob([format === 'csv' ? 'test,status\n' : '{"resourceType":"Bundle"}']),
     }),
 
   rules: (): Promise<Rules> =>

@@ -10,10 +10,9 @@ Order of checks:
 import json
 import re
 
-from app.analysis import CUSTOM_ID, PASTED_FILE, classify_parsed, parse_pasted
+from app.analysis import classify_parsed, resolve_report
 from app.config import settings
-from app.corpus import corpus, get_report
-from app.errors import AppError
+from app.corpus import corpus
 from app.llm import factory
 from app.llm.base import LLMError
 from app.models import Analysis, ChatRequest, ChatResponse, GeneratedBy, Lang, Source, TestResult
@@ -25,7 +24,6 @@ from app.pipeline.guard import (
     contains_diagnosis,
     is_cross_patient_request,
 )
-from app.pipeline.parse import ParsedReport
 from app.pipeline.rules import load_rules
 from app.texts import DOCTOR_NOTE, LANGUAGE_NAME, NO_DIAGNOSIS, PRIVACY_REFUSAL
 
@@ -46,16 +44,6 @@ _TOPIC_WORDS: dict[str, tuple[str, ...]] = {
     "platelet": ("Platelet Count",), "white blood": ("White Blood Cell Count",),
     "haemoglobin": ("Hemoglobin",), "خون": ("Hemoglobin", "White Blood Cell Count", "Platelet Count"),
 }
-
-
-def _resolve(request: ChatRequest) -> tuple[ParsedReport, str, str]:
-    """The report being discussed: a stored patient or pasted text."""
-    if request.patient_id:
-        report = get_report(request.patient_id)
-        return report.parsed, report.id, report.file
-    if request.report_text and request.report_text.strip():
-        return parse_pasted(request.report_text), CUSTOM_ID, PASTED_FILE
-    raise AppError(422, "invalid_input", "Please open a patient or paste a report before chatting.")
 
 
 def _relevant(message: str, analysis: Analysis) -> list[TestResult]:
@@ -117,7 +105,7 @@ def _with_doctor_note(reply: str, lang: Lang) -> str:
 
 def chat(request: ChatRequest, lang: Lang = "en") -> ChatResponse:
     """Answer one chat message about the open report."""
-    parsed, patient_id, file = _resolve(request)
+    parsed, patient_id, file = resolve_report(request)
     current = KnownPatient(patient_id, parsed.demographics.name, parsed.demographics.mrn)
     others = [KnownPatient(r.id, r.parsed.demographics.name, r.parsed.demographics.mrn) for r in corpus().values()]
     if is_cross_patient_request(request.message, current, others):

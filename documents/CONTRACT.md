@@ -140,6 +140,18 @@ Refusal: `{ "reply": "I can only discuss the report currently open. Sharing anot
 `report_text` can replace `patient_id` for a pasted report. `age`/`sex` work like the analysis overrides (the chat never takes sex from the message text).
 `generated_by` is `{"provider":"template","model":"none"}` when the AI was unavailable or its answer was unsafe.
 
+## POST /api/export?format=fhir
+Body: `{ "patient_id": "P004" }` or `{ "report_text": "..." }`, plus optional `age` and `sex`.
+
+Returns a file (`Content-Disposition: attachment`), not JSON in the usual shape:
+
+- `format=fhir` (default): `application/fhir+json`, a FHIR R4 `Bundle` with a `Patient`, a `DiagnosticReport` and one `Observation` per test
+- `format=csv`: `text/csv`, one row per test
+
+The report is classified again on the server, so a client can't send in its own statuses. AI-written text is never included.
+A LOINC code is added only when the test is known and its unit matches the code. `status` is `unknown` because the reports
+don't say whether a result is final. Converted values use the converted unit, with the original in `note`.
+
 ## GET /api/rules
 ```json
 { "aliases": {"SGPT": "ALT", "pH Level": "Urine pH"},
