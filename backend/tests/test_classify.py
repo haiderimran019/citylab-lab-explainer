@@ -153,3 +153,10 @@ def test_urgent_value_is_flagged_even_when_demographics_missing(rules) -> None:
 def test_source_line_is_kept(rules) -> None:
     result, _ = classify_test(RawTest("TSH", 2.5, "mIU/L", 42), 40, "Male", rules, "r.md")
     assert (result.source.file, result.source.line) == ("r.md", 42)
+
+
+@pytest.mark.parametrize("value, status", [(0.39, "low"), (0.4, "normal"), (4.0, "normal"), (4.04, "high")])
+@pytest.mark.parametrize("unit", ["mIU/L", "uIU/mL", "µIU/mL"])
+def test_the_same_unit_by_another_name_gives_the_same_status(rules, value: float, status: str, unit: str) -> None:
+    """Regression: 0.39 µIU/mL was rounded to 0.4 mIU/L, which is on the limit, and called normal."""
+    assert _one(rules, "TSH", value, unit).status == status

@@ -85,7 +85,7 @@ Single local server (optional): after `npm run build` in `frontend/`, the same u
 - Context mappings not in the glossary: `pH`/`pH Level` → Urine pH, `Protein` → Urine Protein, `Glucose (Fasting)`/`Fasting Glucose` → FBS, `Total Cholesterol` → Cholesterol, `Platelets` → Platelet Count.
 - Urgent limits are checked even when age/sex is missing (they don't depend on demographics); the app still asks for the missing data.
 - When a report must ask for demographics, it asks for **all** missing ones at once (P003 → age and sex).
-- Converted values are rounded to 1 decimal before comparing, so the shown number is the judged number.
+- Converted values are rounded to 1 decimal before comparing, so the shown number is the judged number. Units that are only another name for the same unit (`µIU/mL` = `mIU/L`) are never rounded.
 
 ## Known failure cases
 

@@ -2,7 +2,8 @@
 import type { Patient, RangeUsed, Source, TestResult } from '../types'
 
 export function formatNumber(value: number): string {
-  return value.toLocaleString('en-US', { maximumFractionDigits: 2 })
+  // Enough decimals to show a value exactly as printed (a TSH of 0.005 must not become 0.01).
+  return value.toLocaleString('en-US', { maximumFractionDigits: 6 })
 }
 
 export function formatValue(value: number | string): string {
