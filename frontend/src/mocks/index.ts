@@ -11,7 +11,6 @@ import type {
   Health,
   PatientSummary,
   ReportRef,
-  Rules,
   UploadResponse,
 } from '../types'
 import { mockAnalysis, mockCustomAnalysis } from './analyses'
@@ -122,13 +121,5 @@ export const mockApi = {
     delay({
       name: `lab-results-${report.patient_id ?? 'custom'}.${format === 'csv' ? 'csv' : 'fhir.json'}`,
       content: new Blob([format === 'csv' ? 'test,status\n' : '{"resourceType":"Bundle"}']),
-    }),
-
-  rules: (): Promise<Rules> =>
-    delay({
-      aliases: { SGPT: 'ALT', SGOT: 'AST', FBS: 'Fasting Blood Sugar', Hb: 'Hemoglobin', PLT: 'Platelet Count' },
-      ranges: [],
-      urgent: [{ test: 'Hemoglobin', op: '<=', value: 7.0, unit: 'g/dL' }],
-      edge_rule: 'Value exactly on a limit = NORMAL; age bounds are inclusive',
     }),
 }

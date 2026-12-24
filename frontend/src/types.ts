@@ -158,33 +158,6 @@ export interface ChatResponse {
   generated_by: GeneratedBy | null
 }
 
-/** GET /api/rules */
-export interface RuleRange {
-  test: string
-  sex: string
-  age_min: number
-  age_max: number
-  low: number | null
-  high: number | null
-  text: string | null
-  unit: string | null
-  source_file: string
-}
-
-export interface RuleUrgent {
-  test: string
-  op: '<=' | '>='
-  value: number
-  unit: string
-}
-
-export interface Rules {
-  aliases: Record<string, string>
-  ranges: RuleRange[]
-  urgent: RuleUrgent[]
-  edge_rule: string
-}
-
 /** Every error body the API returns. */
 export interface ApiErrorBody {
   error: string

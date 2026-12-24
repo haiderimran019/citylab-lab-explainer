@@ -27,7 +27,7 @@ export function formatSource(source: Source): string {
   return source.line > 0 ? `${source.file}:${source.line}` : `${source.file} (read by AI)`
 }
 
-export function sexShort(sex: Patient['sex']): string {
+function sexShort(sex: Patient['sex']): string {
   return sex === 'Male' ? 'M' : sex === 'Female' ? 'F' : '—'
 }
 

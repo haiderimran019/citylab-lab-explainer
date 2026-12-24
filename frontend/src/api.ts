@@ -15,13 +15,11 @@ import type {
   Lang,
   PatientSummary,
   ReportRef,
-  Rules,
   UploadResponse,
 } from './types'
 
 const API_BASE = (import.meta.env.VITE_API_BASE || '/api').replace(/\/$/, '')
-export { ApiError }
-export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true'
+const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true'
 
 const TIMEOUT_MS = 20_000
 
@@ -133,7 +131,6 @@ const realApi = {
     const name = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1]
     return { name: name ?? (format === 'csv' ? 'lab-results.csv' : 'lab-results.fhir.json'), content: await response.blob() }
   },
-  rules: () => request<Rules>('/rules', { retries: 1 }),
 }
 
 export type Api = typeof realApi
@@ -150,7 +147,6 @@ function lazyMocks(): Api {
     chat: (body, lang) => load().then((m) => m.chat(body, lang)),
     upload: (file, filename) => load().then((m) => m.upload(file, filename)),
     exportReport: (report, format) => load().then((m) => m.exportReport(report, format)),
-    rules: () => load().then((m) => m.rules()),
   }
 }
 
