@@ -4,6 +4,8 @@ The classify part is deterministic and makes no network call, so `explain=false`
 are fast. Explanations are added on top by `app.pipeline.explain`.
 """
 
+from dataclasses import replace
+
 from app.config import settings
 from app.corpus import get_report
 from app.errors import AppError
@@ -71,7 +73,7 @@ def parse_pasted(report_text: str) -> ParsedReport:
     """
     parsed = parse_report(report_text)
     if not parsed.tests:
-        parsed = ParsedReport(demographics=parsed.demographics, tests=extract_tests_with_llm(report_text))
+        parsed = replace(parsed, tests=extract_tests_with_llm(report_text))
     if not parsed.tests:
         raise AppError(
             422, "no_tests_found",

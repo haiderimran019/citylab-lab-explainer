@@ -11,6 +11,7 @@ Supported test-line formats (all seen in the CityLab corpus):
 
 import re
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Literal
 
 from app.models import Sex, normalize_sex
@@ -46,6 +47,7 @@ class ParsedReport:
 
     demographics: Demographics
     tests: list[RawTest] = field(default_factory=list)
+    report_date: date | None = None
 
 
 _BULLET = r"^\s*(?:[*\-+•]\s+|\d+[.)]\s+)?"
@@ -69,10 +71,11 @@ _DEMOGRAPHIC_KEYS: dict[str, set[str]] = {
     "sex": {"biological sex", "sex at birth", "sex", "gender"},
     "mrn": {"medical record number", "medical record no", "mrn"},
 }
+_DATE_KEYS = {"date of issuance", "report date", "collection date", "date of collection", "date"}
 _PAIRED_TEST_KEYS = {"test conducted", "test", "test name", "analyte", "parameter", "investigation"}
 _PAIRED_VALUE_KEYS = {"value recorded", "result", "value", "reading", "observed value"}
-_NON_TEST_KEYS = set().union(*_DEMOGRAPHIC_KEYS.values()) | {
-    "date", "date of issuance", "report date", "collection date", "date of birth", "dob",
+_NON_TEST_KEYS = set().union(*_DEMOGRAPHIC_KEYS.values()) | _DATE_KEYS | {
+    "date of birth", "dob",
     "patient id", "id", "report id", "referred by", "doctor", "physician", "sample",
     "specimen", "time", "phone", "address", "lab", "laboratory", "note", "notes", "comment",
 }
@@ -134,6 +137,18 @@ def parse_demographics(lines: list[NumberedLine]) -> Demographics:
         sex=normalize_sex(usable.get("sex")),
         mrn=usable.get("mrn"),
     )
+
+
+def parse_report_date(lines: list[NumberedLine]) -> date | None:
+    """The report's date, only when written as YYYY-MM-DD. '03/04/2026' could mean two days, so it is ignored."""
+    for _, line in lines:
+        match = _KEY_VALUE.match(line)
+        if match and _normalize_key(match["key"]) in _DATE_KEYS:
+            try:
+                return date.fromisoformat(_strip_markdown(match["val"]))
+            except ValueError:
+                continue
+    return None
 
 
 # --------------------------------------------------------------------------- test values
@@ -233,4 +248,4 @@ def parse_tests(lines: list[NumberedLine]) -> list[RawTest]:
 def parse_report(text: str) -> ParsedReport:
     """Clean a raw report and parse its demographics and tests."""
     lines = clean(text)
-    return ParsedReport(demographics=parse_demographics(lines), tests=parse_tests(lines))
+    return ParsedReport(demographics=parse_demographics(lines), tests=parse_tests(lines), report_date=parse_report_date(lines))

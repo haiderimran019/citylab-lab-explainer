@@ -27,8 +27,8 @@ report text ─► CLEAN ─► PARSE ─► NORMALIZE ─► CLASSIFY ─┬─
 | 5 Explain | `app/pipeline/explain.py` | One JSON call per report, cached. The AI sees test data + age/sex only — **no name, no MRN**. Template text (English + Urdu) when the AI is off. |
 | 6 Guard | `app/pipeline/guard.py` | Privacy lock (other names / IDs / MRNs / "all patients" refused), diagnosis detector ("you have diabetes" → regenerate once → template), status lock (AI calling a HIGH result "normal" → template). |
 
-Services: `app/analysis.py` (assembles an Analysis), `app/chat.py` (one-patient chat), `app/upload.py`
-(PDF/photo → text, not classified), `app/corpus.py` (the 14 reports in memory). Routes only in `app/main.py`.
+Services: `app/analysis.py` (assembles an Analysis), `app/chat.py` (one-patient chat), `app/compare.py` (what changed since an earlier
+report, facts only), `app/export.py` (FHIR and CSV), `app/upload.py` (PDF/photo → text, not classified), `app/corpus.py` (the 14 reports in memory). Routes only in `app/main.py`.
 
 ## The AI layer (`app/llm/`)
 

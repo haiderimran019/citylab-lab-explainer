@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.analysis import CUSTOM_ID, PASTED_FILE, build_analysis, classify_parsed, needs_ai_to_read, parse_pasted, resolve_report
 from app.chat import chat as answer_chat
+from app.compare import compare_reports
 from app.config import settings
 from app.corpus import corpus, get_report
 from app.errors import install_error_handling
@@ -21,6 +22,8 @@ from app.models import (
     AnalyzeRequest,
     ChatRequest,
     ChatResponse,
+    CompareRequest,
+    Comparison,
     ErrorResponse,
     ExplainRequest,
     ExplainResponse,
@@ -152,6 +155,14 @@ def export(
         content, media_type=media_type,
         headers={"Content-Disposition": f'attachment; filename="lab-results-{name}.{extension}"', "Cache-Control": "no-store"},
     )
+
+
+@app.post("/api/compare", response_model=Comparison)
+def compare(request: Request, body: CompareRequest, lang: LangQuery = "en") -> Comparison:
+    """What changed since an earlier report of the same person: facts decided by code, no AI text."""
+    if any(not ref.patient_id and needs_ai_to_read(ref.report_text) for ref in (body.current, body.earlier)):
+        enforce_llm_rate_limit(request)
+    return compare_reports(body, lang)
 
 
 @app.get("/api/rules", response_model=RulesResponse)

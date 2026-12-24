@@ -4,12 +4,13 @@ Base path: `/api`. All JSON. Both Claudes must follow this exactly. Change it on
 > **Changelog (backend):** v2 adds `explain` + `lang` query params, `POST /api/explain`, `POST /api/upload`,
 > `extracted_by` on each result, nullable explanation fields, health stats, `X-Request-Id`, `request_id`/`retry_after`
 > in errors, and HTTP 413/415/429/503 codes. No existing field was removed or renamed.
+> v3 adds `POST /api/export` and `POST /api/compare`.
 
 ## Common query params
 | Param | Values | Default | Used by |
 |---|---|---|---|
 | `explain` | `true` \| `false` | `true` | analysis endpoints. `false` = statuses only, no AI call, ~ms response |
-| `lang` | `en` \| `ur` | `en` | analysis endpoints, `/api/explain`, `/api/chat`. `ur` = summary, explanations, doctor questions, chat reply, disclaimer and urgent banner in simple Urdu. Test names, numbers, units, `status`, `reason` and ranges stay English (the frontend translates status labels). |
+| `lang` | `en` \| `ur` | `en` | analysis endpoints, `/api/explain`, `/api/chat`, `/api/compare`. `ur` = summary, explanations, doctor questions, chat reply, disclaimer and urgent banner in simple Urdu. Test names, numbers, units, `status`, `reason` and ranges stay English (the frontend translates status labels). |
 
 ## GET /api/health
 ```json
@@ -152,6 +153,44 @@ The report is classified again on the server, so a client can't send in its own 
 A LOINC code is added only when the test is known and its unit matches the code. `status` is `unknown` because the reports
 don't say whether a result is final. Converted values use the converted unit, with the original in `note`.
 
+## POST /api/compare?lang=en
+What changed since an earlier report of the same person. Decided by code only; no AI text.
+
+Request: two reports, each given like an export body. Both are read and classified again on the server, so statuses can't be sent in.
+```json
+{ "current": { "patient_id": "P004" },
+  "earlier": { "report_text": "Name: Diana Prince\nAge: 41\nSex: Female\nDate: 2026-05-02\nHb: 12.4 g/dL\nTSH: 2.5 mIU/L",
+               "age": null, "sex": null } }
+```
+Response (`<TestResult>` is a result as in an Analysis, with `explanation: null`):
+```json
+{ "earlier": { "patient": { "id": "custom", "name": "Diana Prince", "...": "..." }, "report_date": "2026-05-02",
+               "missing_info": [], "ask_message": null },
+  "current": { "patient": { "id": "P004", "name": "Diana Prince", "...": "..." }, "report_date": "2026-11-13",
+               "missing_info": [], "ask_message": null },
+  "same_person_confirmed": true,
+  "compared": [
+    { "name": "Hemoglobin", "earlier": "<TestResult>", "current": "<TestResult>",
+      "unit": "g/dL", "earlier_value": 12.4, "current_value": 6.5, "difference": -5.9,
+      "change": "Went down by 5.9 g/dL. Moved from Normal to Urgent." } ],
+  "not_compared": [],
+  "only_in_earlier": ["<TestResult> (TSH)"],
+  "only_in_current": ["<TestResult> (Platelet Count)"],
+  "urgent_banner": "⚠ One or more results are at a dangerous level. Please see a doctor today.",
+  "disclaimer": "This is not a diagnosis. Only a licensed doctor can diagnose a condition." }
+```
+
+- **Facts only.** `change` gives the difference and the two statuses. It never says whether a change is good or bad.
+- **One unit.** Both values are put in the lab's own unit for the test with the explicit conversion table, or in the unit both reports share.
+  `difference` is current minus earlier. It is `null` for results in words, such as `Negative`.
+- **`not_compared`** holds tests found in both reports whose values can't be compared, each with a `reason`: units that can't be converted,
+  a result that is not an exact number (`<0.5`), or a test listed twice in one report. Its `earlier` and `current` are lists of results.
+- **Same person only.** Different names, different record numbers or a different sex are refused. The check ignores capital letters, word order and
+  titles, but not spelling. `same_person_confirmed` is `false` when the reports share neither a name nor a record number, so there was nothing to check.
+- **Missing age or sex** is reported for each side and never copied from the other report. Send `age` or `sex` with that side to answer.
+- **`report_date`** is read only when written as `YYYY-MM-DD`. If both dates are known and the earlier report is the newer one, it is refused.
+- `urgent_banner` is about the current report only.
+
 ## GET /api/rules
 ```json
 { "aliases": {"SGPT": "ALT", "pH Level": "Urine pH"},
@@ -181,12 +220,17 @@ Every response carries an `X-Request-Id` header. A client may send its own `X-Re
 | 415 | `unsupported_type` | upload not JPEG/PNG/WEBP/PDF, or bytes don't match the declared type |
 | 422 | `invalid_input` | bad query/body value (message names the field) |
 | 422 | `no_tests_found` | pasted text contains no recognisable test lines |
+| 422 | `different_patients` | compare: the two reports name different patients (Safety Rule 1) |
+| 422 | `details_conflict` | compare: the two reports give a different sex |
+| 422 | `same_report` | compare: the same stored report was sent twice |
+| 422 | `wrong_order` | compare: the earlier report has the later date |
 | 422 | `unreadable_image` | photo too unclear / PDF unreadable |
 | 429 | `rate_limited` | more than 20 AI-backed requests per minute from one IP (body has `retry_after` seconds; `Retry-After` header too) |
 | 500 | `internal_error` | anything unexpected ("Something went wrong on our side. Please try again.") |
 | 503 | `ai_unavailable` | a photo needs the AI to be read, and the AI is offline or failing |
 
-AI-backed (rate-limited) requests: analysis with `explain=true`, `/api/explain`, `/api/chat`, `/api/upload`. `explain=false` is never rate-limited.
+AI-backed (rate-limited) requests: analysis with `explain=true`, `/api/explain`, `/api/chat`, `/api/upload`. `explain=false`, `/api/export` and
+`/api/compare` count only when a pasted report has an unknown layout, because the AI then copies the test lines.
 
 Rate-limit example: `{ "error": "Too many requests, please wait a moment", "code": "rate_limited", "request_id": "…", "retry_after": 42 }`
 
