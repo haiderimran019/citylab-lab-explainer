@@ -178,3 +178,12 @@ def test_normalize_sex(raw: str | None, expected: str | None) -> None:
 def test_demographic_placeholders_are_none() -> None:
     lines = _numbered("* **Recorded Age**: N/A\n* **Biological Sex**: [NOT PROVIDED]\n* **Patient Full Name**:")
     assert parse_demographics(lines) == Demographics()
+
+
+@pytest.mark.parametrize(
+    "raw, age",
+    [("30", 30), ("30 years", 30), ("30 yrs", 30), ("18 months", 1), ("40 weeks", 0), ("20 days", 0), ("200", None)],
+)
+def test_age_is_read_in_years_even_when_written_in_months(raw: str, age: int | None) -> None:
+    """Regression: '18 months' was read as 18 years, so a baby got an adult's normal ranges."""
+    assert parse_demographics(_numbered(f"Age: {raw}")).age == age

@@ -97,11 +97,19 @@ def _is_missing(value: str) -> bool:
 # --------------------------------------------------------------------------- demographics
 
 
+_AGE = re.compile(r"^(?P<num>\d{1,3})\b\s*(?P<unit>months?|weeks?|days?)?", re.IGNORECASE)
+_PER_YEAR = {"m": 12, "w": 52, "d": 365}
+
+
 def _parse_age(value: str) -> int | None:
-    """Leading whole number between 0 and 130, else None."""
-    match = re.match(r"^(\d{1,3})\b", value)
-    age = int(match.group(1)) if match else None
-    return age if age is not None and age <= 130 else None
+    """Age in whole years between 0 and 130, else None. '18 months' is 1, not 18."""
+    match = _AGE.match(value)
+    if not match:
+        return None
+    age = int(match["num"])
+    if match["unit"]:
+        age //= _PER_YEAR[match["unit"][0].lower()]
+    return age if age <= 130 else None
 
 
 def parse_demographics(lines: list[NumberedLine]) -> Demographics:

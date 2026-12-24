@@ -59,6 +59,11 @@ def build_analysis(
     return apply_explanation(analysis, explain(analysis, lang), lang) if explain_results else analysis
 
 
+def needs_ai_to_read(report_text: str | None) -> bool:
+    """True when no known layout matches, so `parse_pasted` will ask the AI to copy the test lines."""
+    return bool(report_text and report_text.strip()) and not parse_report(report_text).tests
+
+
 def parse_pasted(report_text: str) -> ParsedReport:
     """Parse user-supplied text. If no regex format matches, ask the LLM to extract test lines.
 

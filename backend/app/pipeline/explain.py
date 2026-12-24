@@ -11,7 +11,8 @@ import hashlib
 import json
 import logging
 import threading
-from collections import OrderedDict
+from collections import Counter, OrderedDict
+from collections.abc import Callable
 from typing import Any
 
 from app.llm import factory
@@ -244,11 +245,19 @@ def template_summary(analysis: Analysis, lang: Lang = "en") -> str:
     return " ".join(parts)
 
 
+def _by_key(analysis: Analysis, text_for: Callable[[TestResult], str]) -> dict[str, str]:
+    """One text per key. A test listed twice in a report shares a key, so its text covers every value."""
+    texts: dict[str, list[str]] = {}
+    for r in analysis.results:
+        texts.setdefault(result_key(r), []).append(text_for(r))
+    return {key: " ".join(parts) for key, parts in texts.items()}
+
+
 def template_response(analysis: Analysis, lang: Lang = "en") -> ExplainResponse:
     """Complete offline explanation."""
     return ExplainResponse(
         summary=template_summary(analysis, lang),
-        explanations={result_key(r): template_explanation(r, lang) for r in analysis.results},
+        explanations=_by_key(analysis, lambda r: template_explanation(r, lang)),
         doctor_questions=template_questions(analysis, lang),
         generated_by=TEMPLATE_BY,
     )
@@ -285,11 +294,13 @@ def _merge(data: dict[str, Any], analysis: Analysis, lang: Lang, by: GeneratedBy
         str(i.get("name", "")).strip().lower(): str(i.get("text", "")).strip()
         for i in data.get("explanations") or [] if isinstance(i, dict)
     }
-    explanations: dict[str, str] = {}
-    for r in analysis.results:
+    seen = Counter(map(result_key, analysis.results))
+
+    def safe_text(r: TestResult) -> str:
         text = by_name.get(result_key(r).lower()) or by_name.get(r.name_in_report.lower()) or ""
-        unsafe = not text or contains_diagnosis(text) or contradicts_status(text, r.status)
-        explanations[result_key(r)] = template_explanation(r, lang) if unsafe else text
+        # The AI's text can't say which line it means when a test is listed twice, so the template is used.
+        unsafe = not text or seen[result_key(r)] > 1 or contains_diagnosis(text) or contradicts_status(text, r.status)
+        return template_explanation(r, lang) if unsafe else text
 
     summary = str(data.get("summary") or "").strip()
     if not summary or contains_diagnosis(summary):
@@ -299,7 +310,7 @@ def _merge(data: dict[str, Any], analysis: Analysis, lang: Lang, by: GeneratedBy
         if len(questions) >= 3:
             break
         questions.append(extra)
-    return ExplainResponse(summary=summary, explanations=explanations, doctor_questions=questions[:5], generated_by=by)
+    return ExplainResponse(summary=summary, explanations=_by_key(analysis, safe_text), doctor_questions=questions[:5], generated_by=by)
 
 
 def explain(analysis: Analysis, lang: Lang = "en") -> ExplainResponse:

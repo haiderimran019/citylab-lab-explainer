@@ -222,7 +222,7 @@ class RuleUrgent(BaseModel):
 
 
 class RulesResponse(BaseModel):
-    """Reply of GET /api/rules (for the "How it works" panel)."""
+    """Reply of GET /api/rules."""
 
     aliases: dict[str, str]
     ranges: list[RuleRange]

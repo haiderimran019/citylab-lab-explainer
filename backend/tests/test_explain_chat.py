@@ -223,3 +223,18 @@ def test_chat_ai_reply_always_keeps_urgent_warning(use_provider) -> None:
     use_provider(FakeProvider("Your sugar is high. Talk to a doctor soon."))
     body = client.post("/api/chat", json={"patient_id": "P013", "message": "Is my sugar okay?"}).json()
     assert "Please see a doctor today" in body["reply"]
+
+
+# --------------------------------------------------------------------------- repeated tests
+
+
+@pytest.mark.parametrize("ai", [True, False])
+def test_a_test_listed_twice_is_explained_for_both_values(use_provider, ai: bool) -> None:
+    """Regression: texts are keyed by test name, so an urgent value was shown with the other line's 'normal' text."""
+    if ai:
+        use_provider(FakeProvider(_ai_reply(["Hemoglobin"])))
+    text = "Age: 30\nSex: Female\nHemoglobin: 6.5 g/dL\nHb: 13.5 g/dL"
+    urgent, normal = client.post("/api/analyze", json={"report_text": text}).json()["results"]
+    assert (urgent["status"], normal["status"]) == ("urgent", "normal")
+    for result in (urgent, normal):
+        assert "6.5" in result["explanation"] and "13.5" in result["explanation"]

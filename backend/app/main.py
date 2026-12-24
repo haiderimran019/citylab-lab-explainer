@@ -8,7 +8,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.analysis import CUSTOM_ID, PASTED_FILE, build_analysis, classify_parsed, parse_pasted, resolve_report
+from app.analysis import CUSTOM_ID, PASTED_FILE, build_analysis, classify_parsed, needs_ai_to_read, parse_pasted, resolve_report
 from app.chat import chat as answer_chat
 from app.config import settings
 from app.corpus import corpus, get_report
@@ -103,7 +103,7 @@ def patient_analysis(
 @app.post("/api/analyze", response_model=Analysis)
 def analyze(request: Request, body: AnalyzeRequest, explain: ExplainQuery = True, lang: LangQuery = "en") -> Analysis:
     """Analyze a pasted or uploaded report (patient id `custom`)."""
-    if explain:
+    if explain or needs_ai_to_read(body.report_text):
         enforce_llm_rate_limit(request)
     return build_analysis(parse_pasted(body.report_text), CUSTOM_ID, PASTED_FILE, body.age, body.sex, explain, lang)
 
@@ -142,8 +142,8 @@ def export(
     request: Request, body: ExportRequest, format: Annotated[ExportFormat, Query(description="fhir or csv")] = "fhir",
 ) -> Response:
     """The classified results as a FHIR R4 Bundle or a CSV file. No AI text is included."""
-    if body.report_text and not body.patient_id:
-        enforce_llm_rate_limit(request)  # An unknown layout may need the AI to copy the test lines.
+    if not body.patient_id and needs_ai_to_read(body.report_text):
+        enforce_llm_rate_limit(request)
     parsed, patient_id, file = resolve_report(body)
     analysis = classify_parsed(parsed, patient_id, file, body.age, body.sex)
     content, media_type, extension = to_fhir(analysis) if format == "fhir" else to_csv(analysis)
@@ -156,7 +156,7 @@ def export(
 
 @app.get("/api/rules", response_model=RulesResponse)
 def rules() -> RulesResponse:
-    """The parsed ranges, aliases and urgent thresholds (for the "How it works" panel)."""
+    """The parsed ranges, aliases and urgent thresholds (so anyone can check them)."""
     loaded = load_rules(settings.data_dir)
     return RulesResponse(
         aliases={**loaded.aliases, **CONTEXT_ALIASES},
