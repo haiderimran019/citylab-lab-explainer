@@ -41,6 +41,13 @@ describe('api client', () => {
     await expect(api.patients()).rejects.toMatchObject({ code: 'internal_error', status: 502 })
   })
 
+  it('passes on why two reports cannot be compared', async () => {
+    const report = { patient_id: 'P004', report_text: null, age: null, sex: null }
+    network.mockResolvedValue(json({ error: 'These two reports belong to different patients.', code: 'different_patients' }, 422))
+    await expect(api.compare({ current: report, earlier: report }, 'ur')).rejects.toMatchObject({ message: 'These two reports belong to different patients.' })
+    expect(network.mock.calls[0][0]).toBe('/api/compare?lang=ur')
+  })
+
   it('names the exported file as the server does, and reads errors from it', async () => {
     const report = { patient_id: 'P004', report_text: null, age: null, sex: null }
     network.mockResolvedValue(new Response('a,b', { headers: { 'Content-Disposition': 'attachment; filename="lab-results-P004.csv"' } }))

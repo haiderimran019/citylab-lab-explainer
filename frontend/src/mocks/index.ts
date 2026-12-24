@@ -4,6 +4,8 @@ import type {
   Analysis,
   AnalysisOptions,
   ChatResponse,
+  CompareRequest,
+  Comparison,
   Demographics,
   DownloadFile,
   ExplainResponse,
@@ -14,6 +16,7 @@ import type {
   UploadResponse,
 } from '../types'
 import { mockAnalysis, mockCustomAnalysis } from './analyses'
+import { mockComparison } from './comparison'
 import { MOCK_PATIENTS } from './patients'
 
 const DELAY_MS = 600
@@ -116,6 +119,15 @@ export const mockApi = {
       extracted_by: 'mock/mock',
       warnings: ['1 part unreadable'],
     }),
+
+  compare: ({ current, earlier }: CompareRequest, lang?: string): Promise<Comparison> => {
+    const analysis = current.patient_id ? mockAnalysis(current.patient_id, current.sex) : mockCustomAnalysis()
+    if (!analysis) return fail('Mock data exists only for P004, P005, P006, P012 and P014.', 'not_found', 404)
+    if (mentionsAnotherPatient(earlier.report_text ?? '', current.patient_id)) {
+      return fail("These two reports belong to different patients, so they can't be compared (CityLab Safety Rule 1: Privacy).", 'different_patients', 422)
+    }
+    return delay(mockComparison(analysis, earlier, lang === 'ur'))
+  },
 
   exportReport: (report: ReportRef, format: ExportFormat): Promise<DownloadFile> =>
     delay({

@@ -42,6 +42,12 @@ export function initials(name: string | null): string {
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
 }
 
+/** Only decides which stored report to offer. The API checks again whether two reports are the same person's. */
+export function sameName(a: string | null, b: string | null): boolean {
+  const plain = (name: string | null) => (name ?? '').toLowerCase().split(/\s+/).filter(Boolean).join(' ')
+  return plain(a) !== '' && plain(a) === plain(b)
+}
+
 /** The display name of a test: canonical when known, else as written in the report. */
 export function testName(result: TestResult): string {
   return result.canonical_name ?? result.name_in_report

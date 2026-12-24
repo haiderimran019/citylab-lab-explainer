@@ -67,7 +67,7 @@ citylab-lab-explainer/
 ├── backend/
 │   ├── app/
 │   │   ├── main.py           # FastAPI routes
-│   │   ├── analysis.py chat.py export.py upload.py corpus.py   # services
+│   │   ├── analysis.py chat.py compare.py export.py upload.py corpus.py   # services
 │   │   ├── config.py         # all settings from env vars
 │   │   ├── models.py         # Pydantic models (shared shapes)
 │   │   ├── pipeline/ clean.py parse.py extract.py rules.py normalize.py classify.py explain.py guard.py

@@ -92,6 +92,56 @@ export interface ReportRef extends Demographics {
   report_text: string | null
 }
 
+/** POST /api/compare body. Both reports are classified again on the server. */
+export interface CompareRequest {
+  current: ReportRef
+  earlier: ReportRef
+}
+
+/** One side of a comparison. */
+export interface ComparedReport {
+  patient: Patient
+  /** YYYY-MM-DD, or null when the report has no date that can only be read one way. */
+  report_date: string | null
+  missing_info: MissingField[]
+  ask_message: string | null
+}
+
+/** A test found in both reports. Both values and the difference are in `unit`. */
+export interface ComparedTest {
+  name: string
+  earlier: TestResult
+  current: TestResult
+  unit: string | null
+  earlier_value: number | string
+  current_value: number | string
+  /** Current minus earlier; null for results in words such as "Negative". */
+  difference: number | null
+  /** The facts in words, e.g. "Went up by 12 mg/dL. Moved from Normal to High." */
+  change: string
+}
+
+export interface UncomparedTest {
+  name: string
+  earlier: TestResult[]
+  current: TestResult[]
+  reason: string
+}
+
+/** POST /api/compare response */
+export interface Comparison {
+  earlier: ComparedReport
+  current: ComparedReport
+  /** False when the reports share neither a name nor a record number, so nothing could be checked. */
+  same_person_confirmed: boolean
+  compared: ComparedTest[]
+  not_compared: UncomparedTest[]
+  only_in_earlier: TestResult[]
+  only_in_current: TestResult[]
+  urgent_banner: string | null
+  disclaimer: string
+}
+
 /** A file to save. */
 export interface DownloadFile {
   name: string

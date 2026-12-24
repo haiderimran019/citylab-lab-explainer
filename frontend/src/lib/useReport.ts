@@ -3,9 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { ApiError, toApiError } from '../apiError'
-import type { Analysis, Demographics, ExplainResponse, Lang } from '../types'
+import type { Analysis, Demographics, ExplainResponse, Lang, ReportRef } from '../types'
 
 export type ReportTarget = { kind: 'patient'; id: string } | { kind: 'custom'; text: string; version: number }
+
+/** The report on screen, as the chat and the comparison send it to the API. */
+export interface OpenReport {
+  /** Changes whenever a different report is opened. */
+  key: string
+  ref: ReportRef
+  lang: Lang
+}
 
 export type ReportState =
   | { phase: 'idle' }

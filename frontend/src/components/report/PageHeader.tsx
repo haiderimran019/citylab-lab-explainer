@@ -1,6 +1,6 @@
 // Report title with the main actions (desktop). On phones the actions live in the bottom bar and ⋯ menu.
 import { useT } from '../../lib/i18n'
-import { Download, MessageCircle, Workflow } from 'lucide-react'
+import { ArrowLeftRight, Download, MessageCircle, Workflow } from 'lucide-react'
 import type { Patient } from '../../types'
 import { Menu, type MenuItem } from '../layout/Menu'
 import { Button } from '../ui/Button'
@@ -11,11 +11,12 @@ interface PageHeaderProps {
   showPipeline: boolean
   onTogglePipeline: (on: boolean) => void
   onAsk: () => void
+  onCompare: () => void
   /** Ways to save the report. */
   exports: MenuItem[]
 }
 
-export function PageHeader({ patient, showPipeline, onTogglePipeline, onAsk, exports }: PageHeaderProps) {
+export function PageHeader({ patient, showPipeline, onTogglePipeline, onAsk, onCompare, exports }: PageHeaderProps) {
   const t = useT()
   const pasted = patient.id === 'custom'
   const facts = [
@@ -24,7 +25,7 @@ export function PageHeader({ patient, showPipeline, onTogglePipeline, onAsk, exp
     patient.mrn ? `MRN ${patient.mrn}` : null,
   ].filter(Boolean)
   return (
-    <header className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+    <header className="flex flex-col gap-4 2xl:flex-row 2xl:items-start 2xl:justify-between">
       <div className="min-w-0">
         <h1 className="text-2xl tracking-tight text-slate-900 sm:text-[28px]">
           <span className="font-medium text-slate-500">{pasted ? t('report.yours') : t('report.for')} </span>
@@ -35,6 +36,9 @@ export function PageHeader({ patient, showPipeline, onTogglePipeline, onAsk, exp
       </div>
       <div className="hidden shrink-0 flex-wrap items-center gap-2 lg:flex print:hidden">
         <Toggle checked={showPipeline} onChange={onTogglePipeline} label={t('how.it.works')} icon={<Workflow className="size-4" />} />
+        <Button onClick={onCompare} title={t('compare.title')}>
+          <ArrowLeftRight className="size-4" /> {t('compare.open')}
+        </Button>
         <Menu items={exports} label={t('export')} icon={<Download className="size-4" />} />
         <Button variant="primary" onClick={onAsk}>
           <MessageCircle className="size-4" /> {t('ask.about')}

@@ -1,10 +1,11 @@
 import { WifiOff } from 'lucide-react'
 import type { ApiError } from '../../apiError'
 import { useT } from '../../lib/i18n'
-import type { Analysis, Demographics, Patient } from '../../types'
+import type { Analysis, Comparison, Demographics, Patient } from '../../types'
 import type { MenuItem } from '../layout/Menu'
 import { RetryNotice } from '../ui/RetryNotice'
 import { Skeleton } from '../ui/Skeleton'
+import { CompareCard } from './CompareCard'
 import { DoctorQuestions } from './DoctorQuestions'
 import { HowItWorks } from './HowItWorks'
 import { NeedsInfoCard } from './NeedsInfoCard'
@@ -22,6 +23,11 @@ interface ReportViewProps {
   onTogglePipeline: (on: boolean) => void
   onRecheck: (values: Demographics) => void
   onAsk: () => void
+  onCompare: () => void
+  /** What changed since an earlier report, once the user has added one. */
+  comparison: Comparison | null
+  onEarlierDetails: (values: Demographics) => void
+  onRemoveComparison: () => void
   exports: MenuItem[]
   /** Explanations failed to load (statuses are still shown). */
   explainError: ApiError | null
@@ -45,9 +51,10 @@ export function ReportView(props: ReportViewProps) {
   const { analysis, explaining, showPipeline, onTogglePipeline, onRecheck, onAsk, exports, explainError, onRetryExplain, fromCache, profile } = props
   const t = useT()
   const { patient, results } = analysis
+  const { onCompare, comparison, onEarlierDetails, onRemoveComparison } = props
   return (
     <div className="space-y-4 sm:space-y-5">
-      <PageHeader patient={patient} showPipeline={showPipeline} onTogglePipeline={onTogglePipeline} onAsk={onAsk} exports={exports} />
+      <PageHeader patient={patient} showPipeline={showPipeline} onTogglePipeline={onTogglePipeline} onAsk={onAsk} onCompare={onCompare} exports={exports} />
       {analysis.urgent_banner && <UrgentBanner message={analysis.urgent_banner} />}
       {analysis.missing_info.length > 0 && (
         <NeedsInfoCard
@@ -77,6 +84,10 @@ export function ReportView(props: ReportViewProps) {
       </div>
 
       {showPipeline && <HowItWorks />}
+
+      {comparison && (
+        <CompareCard comparison={comparison} profile={profile} onEarlierDetails={onEarlierDetails} onRemove={onRemoveComparison} />
+      )}
 
       <section aria-labelledby="results-heading" className="overflow-hidden rounded-3xl bg-white ring-1 ring-slate-200/80">
         <div className="flex items-baseline justify-between gap-3 px-4 pt-5 pb-3 sm:px-6">

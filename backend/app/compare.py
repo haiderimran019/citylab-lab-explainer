@@ -78,6 +78,11 @@ def _difference(earlier: int | float, current: int | float) -> int | float:
     return int(exact) if isinstance(earlier, int) and isinstance(current, int) else float(exact)
 
 
+def _ltr(text: object, lang: Lang) -> str:
+    """Keep '5.9 g/dL' in reading order inside Urdu, which runs right to left (Unicode isolate marks)."""
+    return f"\u2066{text}\u2069" if lang == "ur" else str(text)
+
+
 def _status_change(earlier: TestResult, current: TestResult, lang: Lang) -> str:
     """'Moved from High to Normal.', or why there is no status to compare."""
     words, names = COMPARE[lang], STATUS_NAME[lang]
@@ -98,7 +103,7 @@ def compare_test(name: str, earlier: TestResult, current: TestResult, rules: Rul
     words = COMPARE[lang]
 
     def not_compared(reason: str, left: object, right: object) -> UncomparedTest:
-        return UncomparedTest(name=name, earlier=[earlier], current=[current], reason=words[reason].format(earlier=left, current=right))
+        return UncomparedTest(name=name, earlier=[earlier], current=[current], reason=words[reason].format(earlier=_ltr(left, lang), current=_ltr(right, lang)))
 
     def compared(left: Value, right: Value, unit: str | None, difference: int | float | None, fact: str) -> ComparedTest:
         return ComparedTest(
@@ -108,7 +113,7 @@ def compare_test(name: str, earlier: TestResult, current: TestResult, rules: Rul
 
     if _is_word(earlier) and _is_word(current):
         key = "text_same" if earlier.value == current.value else "text_changed"
-        return compared(earlier.value, current.value, None, None, words[key].format(earlier=earlier.value, current=current.value))
+        return compared(earlier.value, current.value, None, None, words[key].format(earlier=_ltr(earlier.value, lang), current=_ltr(current.value, lang)))
     if isinstance(earlier.value, str) or isinstance(current.value, str):
         return not_compared("not_exact", earlier.value, current.value)
     shared = _same_unit(earlier, current, rules)
@@ -116,9 +121,10 @@ def compare_test(name: str, earlier: TestResult, current: TestResult, rules: Rul
         return not_compared("units", earlier.unit or words["no_unit"], current.unit or words["no_unit"])
     left, right, unit = shared
     difference = _difference(left, right)
-    amount = f"{format_number(abs(difference))} {unit or ''}".strip()
+    size = abs(difference)
+    amount = f"{f'{size:,}' if isinstance(size, int) else format_number(size)} {unit or ''}".strip()
     key = "up" if difference > 0 else "down" if difference < 0 else "same"
-    return compared(left, right, unit, difference, words[key].format(amount=amount))
+    return compared(left, right, unit, difference, words[key].format(amount=_ltr(amount, lang)))
 
 
 # --------------------------------------------------------------------------- whole reports

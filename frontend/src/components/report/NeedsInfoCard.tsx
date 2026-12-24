@@ -6,6 +6,7 @@ import type { Demographics, MissingField, Sex } from '../../types'
 import { Button } from '../ui/Button'
 
 interface NeedsInfoCardProps {
+  title?: string
   missing: MissingField[]
   message: string | null
   /** The optional "My details" profile saved on this device. Only used when the user taps the button. */
@@ -13,8 +14,9 @@ interface NeedsInfoCardProps {
   onSubmit: (values: Demographics) => void
 }
 
-export function NeedsInfoCard({ missing, message, profile, onSubmit }: NeedsInfoCardProps) {
+export function NeedsInfoCard({ title, missing, message, profile, onSubmit }: NeedsInfoCardProps) {
   const t = useT()
+  const heading = title ?? t('needs.title')
   const [age, setAge] = useState('')
   const [sex, setSex] = useState<Sex | null>(null)
   const needAge = missing.includes('age')
@@ -32,13 +34,13 @@ export function NeedsInfoCard({ missing, message, profile, onSubmit }: NeedsInfo
   }
 
   return (
-    <section aria-label={t('needs.title')} className="rounded-3xl bg-sky-50 p-5 ring-1 ring-sky-200 sm:p-6 print:hidden">
+    <section aria-label={heading} className="rounded-3xl bg-sky-50 p-5 ring-1 ring-sky-200 sm:p-6 print:hidden">
       <div className="flex gap-3">
         <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-sky-100 text-sky-700">
           <Pencil aria-hidden className="size-5" />
         </span>
         <div>
-          <h2 className="text-lg font-bold text-sky-950">{t('needs.title')}</h2>
+          <h2 className="text-lg font-bold text-sky-950">{heading}</h2>
           {message && (
             <p dir="auto" className="mt-1 text-[15px] text-sky-900">
               {message}

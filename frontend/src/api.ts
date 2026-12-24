@@ -7,6 +7,8 @@ import type {
   ApiErrorBody,
   ChatRequest,
   ChatResponse,
+  CompareRequest,
+  Comparison,
   Demographics,
   DownloadFile,
   ExplainResponse,
@@ -125,6 +127,8 @@ const realApi = {
     form.append('file', file, filename)
     return request<UploadResponse>('/upload', { method: 'POST', form })
   },
+  compare: (body: CompareRequest, lang: Lang = 'en') =>
+    request<Comparison>(`/compare${query({ lang })}`, { method: 'POST', json: body, retries: 1 }),
   exportReport: async (report: ReportRef, format: ExportFormat): Promise<DownloadFile> => {
     const response = await send(`/export${query({ format })}`, { method: 'POST', json: report, retries: 1 })
     if (!response.ok) throw failure(response, await readJson(response))
@@ -146,6 +150,7 @@ function lazyMocks(): Api {
     explain: (analysis, lang) => load().then((m) => m.explain(analysis, lang)),
     chat: (body, lang) => load().then((m) => m.chat(body, lang)),
     upload: (file, filename) => load().then((m) => m.upload(file, filename)),
+    compare: (body, lang) => load().then((m) => m.compare(body, lang)),
     exportReport: (report, format) => load().then((m) => m.exportReport(report, format)),
   }
 }

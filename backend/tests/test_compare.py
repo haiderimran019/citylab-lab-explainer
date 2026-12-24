@@ -47,6 +47,7 @@ def test_stored_report_against_a_pasted_older_one() -> None:
     assert (hb["earlier"]["status"], hb["current"]["status"]) == ("normal", "urgent")
     assert hb["change"] == "Went down by 5.9 g/dL. Moved from Normal to Urgent."
     assert (platelets["earlier_value"], platelets["difference"]) == (160000, -40000)  # 160 x10^3/uL, converted
+    assert platelets["change"] == "Went down by 40,000 cells/mcL. Moved from Normal to Low."
     assert [t["name_in_report"] for t in body["only_in_earlier"]] == ["TSH"]
     assert body["only_in_current"] == [] and body["not_compared"] == []
     assert body["earlier"]["report_date"] == "2026-05-02" and body["current"]["report_date"] == "2026-11-13"
@@ -120,7 +121,7 @@ def test_no_wording_ever_judges_a_change(rules) -> None:
 
 def test_urdu_text_keeps_numbers_and_units() -> None:
     change = only_test("FBS: 97 mg/dL", "FBS: 85 mg/dL", lang="ur")["change"]
-    assert "12 mg/dL" in change and "Went" not in change
+    assert "\u206612 mg/dL\u2069" in change and "Went" not in change  # Isolated, so it is not shown as "mg/dL 12".
 
 
 # --------------------------------------------------------------------------- same person only
