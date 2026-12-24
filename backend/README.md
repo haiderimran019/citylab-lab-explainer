@@ -73,7 +73,7 @@ cd backend && ../.venv/bin/pytest -q
 ```bash
 .venv/bin/python backend/scripts/usage_stats.py           # calls, avg latency, tokens, fallback rate
 ```
-Deploy: `vercel.json` serves the React build as static files and FastAPI as a Python function at `/api/*` — one link, one origin, no CORS. Set `LLM_PROVIDER`, `LLM_MODEL` and `LLM_API_KEY` in Vercel's Environment Variables.
+Deploy: `vercel.json` builds the React app, and FastAPI (a Python function on Vercel) serves both that page and `/api/*`: one link, one origin, no CORS. Set `LLM_PROVIDER`, `LLM_MODEL` and `LLM_API_KEY` in Vercel's Environment Variables.
 
 Single local server (optional): after `npm run build` in `frontend/`, the same uvicorn command also serves the built app at http://localhost:8000.
 

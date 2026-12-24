@@ -2,6 +2,9 @@
 
 See `ARCHITECTURE.md` for the big picture and `CONTRACT.md` for exact API JSON.
 
+> This is the design written on the day, before the build. Some details changed since (for example the default model).
+> Where it differs from the code, trust the code and `CONTRACT.md`.
+
 ## 1. Backend modules (`backend/app/`)
 
 ### `config.py` — the only place settings live

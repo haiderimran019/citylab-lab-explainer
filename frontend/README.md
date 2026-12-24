@@ -1,32 +1,21 @@
-# React + TypeScript + Vite
+# Front end
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+The CityLab page: React, TypeScript, Vite and Tailwind. It shows what the API sends and never decides a status itself.
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm ci
+npm run dev      # expects the backend on http://localhost:8000
+npm test         # the whole app against a mock API
+npm run lint
+npm run build
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+To work without the backend, copy `.env.example` to `.env.local` and set `VITE_USE_MOCKS=true`.
+
+| Folder | What is in it |
+|---|---|
+| `src/api.ts` | The only file that talks to the network |
+| `src/types.ts` | API types, copied from [the contract](../documents/CONTRACT.md) |
+| `src/components/` | `layout`, `report`, `chat`, `upload` and small `ui` parts |
+| `src/lib/` | Hooks, number formats, and `i18n.ts` with every English and Urdu label |
+| `src/mocks/` | Canned API answers, used by the tests and by mock mode |
