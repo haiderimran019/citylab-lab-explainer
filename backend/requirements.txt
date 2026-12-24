@@ -1,3 +1,4 @@
 # Local development: runtime deps plus the test toolchain.
 -r ../requirements.txt
 pytest==9.2.0
+fhir.resources==8.4.0  # checks the exported files against the FHIR R4 rules

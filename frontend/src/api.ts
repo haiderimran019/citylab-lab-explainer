@@ -8,10 +8,13 @@ import type {
   ChatRequest,
   ChatResponse,
   Demographics,
+  DownloadFile,
   ExplainResponse,
+  ExportFormat,
   Health,
   Lang,
   PatientSummary,
+  ReportRef,
   Rules,
   UploadResponse,
 } from './types'
@@ -64,34 +67,35 @@ interface RequestOptions {
   retries?: number
 }
 
-async function request<T>(path: string, { method = 'GET', json, form, retries = 0 }: RequestOptions = {}): Promise<T> {
-  let response: Response
+async function send(path: string, { method = 'GET', json, form, retries = 0 }: RequestOptions = {}): Promise<Response> {
   try {
-    response = await fetch(`${API_BASE}${path}`, {
+    return await fetch(`${API_BASE}${path}`, {
       method,
       headers: { Accept: 'application/json', ...(json !== undefined ? { 'Content-Type': 'application/json' } : {}) },
       body: form ?? (json !== undefined ? JSON.stringify(json) : undefined),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
   } catch (error) {
-    if (retries > 0) return request<T>(path, { method, json, form, retries: retries - 1 })
+    if (retries > 0) return send(path, { method, json, form, retries: retries - 1 })
     const code = error instanceof DOMException && error.name === 'TimeoutError' ? 'timeout' : 'network_error'
     throw new ApiError(FRIENDLY[code], code, 0, null)
   }
+}
 
+/** The JSON body, or null when it isn't JSON (e.g. a proxy error page). */
+const readJson = (response: Response): Promise<unknown> => response.json().catch(() => null)
+
+function failure(response: Response, body: unknown): ApiError {
   const headerId = response.headers.get('X-Request-Id')
-  let body: unknown = null
-  try {
-    body = await response.json()
-  } catch {
-    // Non-JSON body (e.g. a proxy error page). Handled below.
-  }
+  if (isErrorBody(body)) return errorFromBody(response.status, body, headerId)
+  return new ApiError(FRIENDLY.internal_error, 'internal_error', response.status, headerId)
+}
 
-  if (!response.ok) {
-    if (isErrorBody(body)) throw errorFromBody(response.status, body, headerId)
-    throw new ApiError(FRIENDLY.internal_error, 'internal_error', response.status, headerId)
-  }
-  if (body === null) throw new ApiError(FRIENDLY.bad_response, 'bad_response', response.status, headerId)
+async function request<T>(path: string, options?: RequestOptions): Promise<T> {
+  const response = await send(path, options)
+  const body = await readJson(response)
+  if (!response.ok) throw failure(response, body)
+  if (body === null) throw new ApiError(FRIENDLY.bad_response, 'bad_response', response.status, response.headers.get('X-Request-Id'))
   return body as T
 }
 
@@ -123,6 +127,12 @@ const realApi = {
     form.append('file', file, filename)
     return request<UploadResponse>('/upload', { method: 'POST', form })
   },
+  exportReport: async (report: ReportRef, format: ExportFormat): Promise<DownloadFile> => {
+    const response = await send(`/export${query({ format })}`, { method: 'POST', json: report, retries: 1 })
+    if (!response.ok) throw failure(response, await readJson(response))
+    const name = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1]
+    return { name: name ?? (format === 'csv' ? 'lab-results.csv' : 'lab-results.fhir.json'), content: await response.blob() }
+  },
   rules: () => request<Rules>('/rules', { retries: 1 }),
 }
 
@@ -139,6 +149,7 @@ function lazyMocks(): Api {
     explain: (analysis, lang) => load().then((m) => m.explain(analysis, lang)),
     chat: (body, lang) => load().then((m) => m.chat(body, lang)),
     upload: (file, filename) => load().then((m) => m.upload(file, filename)),
+    exportReport: (report, format) => load().then((m) => m.exportReport(report, format)),
     rules: () => load().then((m) => m.rules()),
   }
 }

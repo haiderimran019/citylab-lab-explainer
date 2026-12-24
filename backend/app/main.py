@@ -1,17 +1,19 @@
 """FastAPI application: HTTP routes only. All logic lives in services and `app.pipeline` / `app.llm`."""
 
+import re
 from typing import Annotated
 
-from fastapi import FastAPI, File, Query, Request, UploadFile
+from fastapi import FastAPI, File, Query, Request, Response, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.analysis import CUSTOM_ID, PASTED_FILE, build_analysis, parse_pasted
+from app.analysis import CUSTOM_ID, PASTED_FILE, build_analysis, classify_parsed, parse_pasted, resolve_report
 from app.chat import chat as answer_chat
 from app.config import settings
 from app.corpus import corpus, get_report
 from app.errors import install_error_handling
+from app.export import to_csv, to_fhir
 from app.llm import usage_log
 from app.llm.factory import get_provider
 from app.models import (
@@ -22,6 +24,8 @@ from app.models import (
     ErrorResponse,
     ExplainRequest,
     ExplainResponse,
+    ExportFormat,
+    ExportRequest,
     HealthResponse,
     Lang,
     PatientSummary,
@@ -127,6 +131,27 @@ async def upload(
     enforce_llm_rate_limit(request)
     data = await file.read(MAX_BYTES + 1)
     return await run_in_threadpool(read_upload, file.content_type, data)
+
+
+@app.post(
+    "/api/export",
+    response_class=Response,
+    responses={200: {"content": {"application/fhir+json": {}, "text/csv": {}}, "description": "The file to save"}},
+)
+def export(
+    request: Request, body: ExportRequest, format: Annotated[ExportFormat, Query(description="fhir or csv")] = "fhir",
+) -> Response:
+    """The classified results as a FHIR R4 Bundle or a CSV file. No AI text is included."""
+    if body.report_text and not body.patient_id:
+        enforce_llm_rate_limit(request)  # An unknown layout may need the AI to copy the test lines.
+    parsed, patient_id, file = resolve_report(body)
+    analysis = classify_parsed(parsed, patient_id, file, body.age, body.sex)
+    content, media_type, extension = to_fhir(analysis) if format == "fhir" else to_csv(analysis)
+    name = re.sub(r"[^A-Za-z0-9_-]", "", patient_id) or "report"
+    return Response(
+        content, media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="lab-results-{name}.{extension}"', "Cache-Control": "no-store"},
+    )
 
 
 @app.get("/api/rules", response_model=RulesResponse)

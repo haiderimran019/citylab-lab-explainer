@@ -16,6 +16,7 @@ Built solo for the **AI Hackathon (Flagship) at Tech Fusion 2026** — Bahria Un
   "cannot be classified from the files" or "please tell me the patient's age/sex" instead of guessing.
 - **Explains it in simple words** (English or Urdu), gives 3–5 questions for the doctor, and answers
   questions about **this report only**. It never diagnoses.
+- **Exports the results** as a spreadsheet, or as FHIR, the standard format hospital systems use to exchange data.
 
 ## Why you can trust it
 
@@ -39,6 +40,17 @@ Built solo for the **AI Hackathon (Flagship) at Tech Fusion 2026** — Bahria Un
 
 Every result shows the range used, the file it came from and the line in the report.
 
+## Export for other systems
+
+`POST /api/export` returns a **FHIR R4** bundle (patient, report and one observation per test) or a CSV.
+
+- **Coded where it is certain.** A test gets a LOINC code only when the code fits both the test and its unit. The 6.0 mmol/L glucose is exported as 108.1 mg/dL, with the original in a note. Ferritin, which the lab's files don't cover, keeps its printed name.
+- **Checked.** Every sample report's export is validated against the FHIR data rules in the tests.
+- **No AI text.** Only what the code decided is exported, and the server classifies the report again, so a status can't be sent in.
+- **Safe to import twice.** The same named report always gets the same ids. Unnamed reports never share them.
+
+Result status is exported as `unknown`, because the reports don't say whether a result is final. The reports give an age and not a birth date, so the export does too.
+
 ## Hackathon checkpoints
 
 | Checkpoint | How we handle it | Try it with |
@@ -51,6 +63,14 @@ Every result shows the range used, the file it came from and the line in the rep
 | Urgent values | Red "see a doctor today" banner | Diana Prince (P004), Michael Scott (P013) |
 
 ## Run it locally
+
+With Docker, in one step. Open http://localhost:8000 when it is up.
+
+```bash
+docker build -t citylab . && docker run --rm -p 8000:8000 citylab
+```
+
+Add `--env-file .env` to use an AI key. Or run the two parts yourself:
 
 ```bash
 python3.12 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt
@@ -81,11 +101,13 @@ Keys are never committed.
 ## Tests
 
 ```bash
-cd backend && ../.venv/bin/pytest -q      # 256 passed
+cd backend && ../.venv/bin/pytest -q      # 281 passed
+cd ../frontend && npm test                # 16 passed
 ```
 
 Includes the full expected-answer table for all 14 sample patients, every report format, unit conversions,
-the privacy lock, the diagnosis guard, AI failure fallbacks, uploads and rate limiting.
+the privacy lock, the diagnosis guard, AI failure fallbacks, uploads, rate limiting and exports. The front-end tests use the
+app the way a patient would: urgent warnings, missing details, failed explanations, retries and exports.
 
 ## Reliability, cost and speed
 
@@ -118,7 +140,7 @@ the privacy lock, the diagnosis guard, AI failure fallbacks, uploads and rate li
 ```
 api/index.py          Vercel entry point
 backend/app/          FastAPI: pipeline/ (clean, parse, rules, normalize, classify, explain, guard), llm/ (provider layer)
-backend/tests/        256 tests
+backend/tests/        281 tests
 frontend/             React + Vite + TypeScript + Tailwind
 data/lab_reports/     CityLab's reference files and sample reports
 documents/            Design docs (SRS, DDS, architecture, API contract, red-team list)
@@ -130,6 +152,12 @@ More detail: [backend/README.md](backend/README.md) · [API contract](documents/
 
 Python 3.12, FastAPI, Pydantic · React, Vite, TypeScript, Tailwind · Google Gemini (`gemini-3.5-flash-lite`) at runtime ·
 Vercel hosting · AI coding assistants were used during development.
+
+---
+
+## License
+
+Code: [MIT](LICENSE). The files in `data/lab_reports/` belong to CityLab and the hackathon organisers and are not covered.
 
 ---
 

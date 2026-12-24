@@ -2,6 +2,7 @@ import { WifiOff } from 'lucide-react'
 import type { ApiError } from '../../apiError'
 import { useT } from '../../lib/i18n'
 import type { Analysis, Demographics, Patient } from '../../types'
+import type { MenuItem } from '../layout/Menu'
 import { RetryNotice } from '../ui/RetryNotice'
 import { Skeleton } from '../ui/Skeleton'
 import { DoctorQuestions } from './DoctorQuestions'
@@ -21,6 +22,7 @@ interface ReportViewProps {
   onTogglePipeline: (on: boolean) => void
   onRecheck: (values: Demographics) => void
   onAsk: () => void
+  exports: MenuItem[]
   /** Explanations failed to load (statuses are still shown). */
   explainError: ApiError | null
   onRetryExplain: () => void
@@ -40,12 +42,12 @@ function profileDiffers(patient: Patient, profile: Demographics): boolean {
 }
 
 export function ReportView(props: ReportViewProps) {
-  const { analysis, explaining, showPipeline, onTogglePipeline, onRecheck, onAsk, explainError, onRetryExplain, fromCache, profile } = props
+  const { analysis, explaining, showPipeline, onTogglePipeline, onRecheck, onAsk, exports, explainError, onRetryExplain, fromCache, profile } = props
   const t = useT()
   const { patient, results } = analysis
   return (
     <div className="space-y-4 sm:space-y-5">
-      <PageHeader patient={patient} showPipeline={showPipeline} onTogglePipeline={onTogglePipeline} onAsk={onAsk} />
+      <PageHeader patient={patient} showPipeline={showPipeline} onTogglePipeline={onTogglePipeline} onAsk={onAsk} exports={exports} />
       {analysis.urgent_banner && <UrgentBanner message={analysis.urgent_banner} />}
       {analysis.missing_info.length > 0 && (
         <NeedsInfoCard

@@ -1,7 +1,8 @@
 // Report title with the main actions (desktop). On phones the actions live in the bottom bar and ⋯ menu.
 import { useT } from '../../lib/i18n'
-import { MessageCircle, Printer, Workflow } from 'lucide-react'
+import { Download, MessageCircle, Workflow } from 'lucide-react'
 import type { Patient } from '../../types'
+import { Menu, type MenuItem } from '../layout/Menu'
 import { Button } from '../ui/Button'
 import { Toggle } from '../ui/Toggle'
 
@@ -10,9 +11,11 @@ interface PageHeaderProps {
   showPipeline: boolean
   onTogglePipeline: (on: boolean) => void
   onAsk: () => void
+  /** Ways to save the report. */
+  exports: MenuItem[]
 }
 
-export function PageHeader({ patient, showPipeline, onTogglePipeline, onAsk }: PageHeaderProps) {
+export function PageHeader({ patient, showPipeline, onTogglePipeline, onAsk, exports }: PageHeaderProps) {
   const t = useT()
   const pasted = patient.id === 'custom'
   const facts = [
@@ -32,9 +35,7 @@ export function PageHeader({ patient, showPipeline, onTogglePipeline, onAsk }: P
       </div>
       <div className="hidden shrink-0 flex-wrap items-center gap-2 lg:flex print:hidden">
         <Toggle checked={showPipeline} onChange={onTogglePipeline} label={t('how.it.works')} icon={<Workflow className="size-4" />} />
-        <Button onClick={() => window.print()}>
-          <Printer className="size-4" /> {t('download.summary')}
-        </Button>
+        <Menu items={exports} label={t('export')} icon={<Download className="size-4" />} />
         <Button variant="primary" onClick={onAsk}>
           <MessageCircle className="size-4" /> {t('ask.about')}
         </Button>

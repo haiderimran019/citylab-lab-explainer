@@ -8,6 +8,7 @@ Status = Literal["normal", "low", "high", "urgent", "cannot_classify", "needs_in
 Sex = Literal["Male", "Female"]
 MissingField = Literal["age", "sex"]
 Lang = Literal["en", "ur"]
+ExportFormat = Literal["fhir", "csv"]
 
 
 def normalize_sex(value: str | None) -> Sex | None:
@@ -131,14 +132,23 @@ class AnalyzeRequest(BaseModel):
     sex: SexInput = None
 
 
-class ChatRequest(BaseModel):
-    """Body of POST /api/chat. Either `patient_id` or `report_text` identifies the report."""
+class ReportRef(BaseModel):
+    """Points at one report: a stored patient or pasted text, plus any age/sex the user filled in."""
 
     patient_id: str | None = None
     report_text: str | None = Field(default=None, max_length=200_000)
-    message: str = Field(min_length=1, max_length=2_000)
     age: int | None = Field(default=None, ge=0, le=130)
     sex: SexInput = None
+
+
+class ExportRequest(ReportRef):
+    """Body of POST /api/export. The report is classified again, so statuses can't be sent in."""
+
+
+class ChatRequest(ReportRef):
+    """Body of POST /api/chat."""
+
+    message: str = Field(min_length=1, max_length=2_000)
 
 
 class ChatResponse(BaseModel):
