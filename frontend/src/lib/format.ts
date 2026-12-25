@@ -2,7 +2,8 @@
 import type { Patient, RangeUsed, Source, TestResult } from '../types'
 
 export function formatNumber(value: number): string {
-  return value.toLocaleString('en-US', { maximumFractionDigits: 2 })
+  // Enough decimals to show a value exactly as printed (a TSH of 0.005 must not become 0.01).
+  return value.toLocaleString('en-US', { maximumFractionDigits: 6 })
 }
 
 export function formatValue(value: number | string): string {
@@ -27,7 +28,7 @@ export function formatSource(source: Source): string {
   return source.line > 0 ? `${source.file}:${source.line}` : `${source.file} (read by AI)`
 }
 
-export function sexShort(sex: Patient['sex']): string {
+function sexShort(sex: Patient['sex']): string {
   return sex === 'Male' ? 'M' : sex === 'Female' ? 'F' : '—'
 }
 
@@ -39,6 +40,12 @@ export function initials(name: string | null): string {
   if (!name) return '?'
   const parts = name.trim().split(/\s+/)
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
+}
+
+/** Only decides which stored report to offer. The API checks again whether two reports are the same person's. */
+export function sameName(a: string | null, b: string | null): boolean {
+  const plain = (name: string | null) => (name ?? '').toLowerCase().split(/\s+/).filter(Boolean).join(' ')
+  return plain(a) !== '' && plain(a) === plain(b)
 }
 
 /** The display name of a test: canonical when known, else as written in the report. */

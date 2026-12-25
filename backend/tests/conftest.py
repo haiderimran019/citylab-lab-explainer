@@ -38,10 +38,11 @@ def classify_patient(rules: Rules):
 
 @pytest.fixture(autouse=True)
 def isolated_llm(monkeypatch, tmp_path):
-    """Every test: usage log in a temp file, offline provider unless a test injects one, no real sleeps."""
+    """Every test: default provider with no key (so offline, whatever your `.env` says), temp usage log, no real sleeps."""
     from app.llm import factory
 
     monkeypatch.setattr(settings, "usage_log_path", tmp_path / "llm_usage.jsonl")
+    monkeypatch.setattr(settings, "llm_provider", "gemini")
     monkeypatch.setattr(settings, "llm_api_key", None)
     monkeypatch.setattr(settings, "app_env", "test")
     monkeypatch.setattr(settings, "usage_log_stdout", False)

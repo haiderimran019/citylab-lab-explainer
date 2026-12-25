@@ -12,11 +12,8 @@
   --color-accent-600: #0f766e;
   --color-accent-700: #115e59;
   --color-accent-800: #134e4a;
-  --color-accent-900: #0b3b37;
 
   /* Dark navy for the sidebar and phone top bar. */
-  --color-ink-700: #2b2e42;
-  --color-ink-800: #1e2030;
   --color-ink-900: #14151f;
 
   --animate-shimmer: shimmer 1.6s linear infinite;

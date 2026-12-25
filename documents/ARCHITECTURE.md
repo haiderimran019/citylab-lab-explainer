@@ -34,12 +34,12 @@ At startup, `rules.py` reads the ranges (files 4, 5, 6), the urgent thresholds (
 ## Tech stack (kept simple on purpose)
 | Part | Choice | Why |
 |---|---|---|
-| Backend | Python 3.11 + FastAPI + Pydantic | Fast to write, typed, auto API docs at `/docs` |
+| Backend | Python 3.12 + FastAPI + Pydantic | Fast to write, typed, auto API docs at `/api/docs` |
 | AI | Gemini Flash via the `google-genai` SDK, behind our own small provider interface | Provided by organizers; swappable |
 | Frontend | React + Vite + Tailwind | Fast, clean UI |
 | Storage | None. 20 files are loaded into memory at start. | No database or vector DB needed for 20 small files |
-| Hosting | One Vercel project (React static + FastAPI as a Python function at `/api`) | One link, no CORS, no cold-start server |
-| Fallback | `docker-compose.yml` | The rulebook accepts Docker if hosting fails |
+| Hosting | One Vercel project. FastAPI runs as a Python function and also serves the built React page. | One link, no CORS |
+| Fallback | `Dockerfile` | The whole app in one container, checked by CI |
 
 No LangChain, no vector database, no embeddings: they add moving parts and make no difference for 20 short files.
 
@@ -48,7 +48,7 @@ No LangChain, no vector database, no embeddings: they add moving parts and make 
 explain.py ──► llm.factory.get_provider() ──► GeminiProvider   (only file importing the Google SDK)
                         │                └──► TemplateProvider (offline fallback, no AI)
                         └── reads config.py ◄── environment variables (LLM_PROVIDER, LLM_MODEL, LLM_API_KEY)
-every call ──► logs/llm_usage.jsonl  (time, provider, real model name, latency, tokens, ok/error)
+every call ──► backend/logs/llm_usage.jsonl  (time, provider, real model name, latency, tokens, ok/error)
 ```
 - Keys exist only in environment variables (`.env` locally, Vercel env vars in production).
 - The frontend never knows which provider is used; it just shows `generated_by` from the API.
@@ -67,16 +67,18 @@ citylab-lab-explainer/
 ├── backend/
 │   ├── app/
 │   │   ├── main.py           # FastAPI routes
+│   │   ├── analysis.py chat.py compare.py export.py upload.py corpus.py   # services
 │   │   ├── config.py         # all settings from env vars
 │   │   ├── models.py         # Pydantic models (shared shapes)
-│   │   ├── pipeline/ clean.py parse.py rules.py normalize.py classify.py explain.py guard.py
+│   │   ├── pipeline/ clean.py parse.py extract.py rules.py normalize.py classify.py explain.py guard.py
 │   │   └── llm/ base.py gemini.py template.py factory.py usage_log.py
 │   ├── tests/                # pytest: expected-answer table + edge cases
+│   ├── test-evidence/        # logs of the real AI calls made while testing
 │   └── requirements.txt
 ├── frontend/                 # React + Vite + Tailwind
 ├── data/lab_reports/         # copied from organizer repo
 ├── documents/                # these docs
-├── docker-compose.yml
+├── Dockerfile
 ├── vercel.json
 ├── .env.example
 └── README.md

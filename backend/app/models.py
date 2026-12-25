@@ -1,5 +1,6 @@
 """Pydantic models shared by the pipeline and the API (see documents/CONTRACT.md)."""
 
+from datetime import date
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, BeforeValidator, Field
@@ -145,6 +146,61 @@ class ExportRequest(ReportRef):
     """Body of POST /api/export. The report is classified again, so statuses can't be sent in."""
 
 
+class CompareRequest(BaseModel):
+    """Body of POST /api/compare. Both reports are classified again, so statuses can't be sent in."""
+
+    current: ReportRef
+    earlier: ReportRef
+
+
+class ComparedReport(BaseModel):
+    """One side of a comparison: whose report it is, its date, and the age/sex it still needs."""
+
+    patient: Patient
+    report_date: date | None
+    missing_info: list[MissingField]
+    ask_message: str | None
+
+
+class ComparedTest(BaseModel):
+    """A test found in both reports. Both values and the difference are in `unit`.
+
+    `difference` is current minus earlier, or null for results in words such as 'Negative'.
+    """
+
+    name: str
+    earlier: TestResult
+    current: TestResult
+    unit: str | None
+    earlier_value: int | float | str
+    current_value: int | float | str
+    difference: int | float | None
+    change: str
+
+
+class UncomparedTest(BaseModel):
+    """A test found in both reports whose values can't be compared, with the reason."""
+
+    name: str
+    earlier: list[TestResult]
+    current: list[TestResult]
+    reason: str
+
+
+class Comparison(BaseModel):
+    """Reply of POST /api/compare. `same_person_confirmed` is false when the reports share no name or MRN to check."""
+
+    earlier: ComparedReport
+    current: ComparedReport
+    same_person_confirmed: bool
+    compared: list[ComparedTest]
+    not_compared: list[UncomparedTest]
+    only_in_earlier: list[TestResult]
+    only_in_current: list[TestResult]
+    urgent_banner: str | None
+    disclaimer: str
+
+
 class ChatRequest(ReportRef):
     """Body of POST /api/chat."""
 
@@ -222,7 +278,7 @@ class RuleUrgent(BaseModel):
 
 
 class RulesResponse(BaseModel):
-    """Reply of GET /api/rules (for the "How it works" panel)."""
+    """Reply of GET /api/rules."""
 
     aliases: dict[str, str]
     ranges: list[RuleRange]

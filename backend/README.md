@@ -27,8 +27,8 @@ report text ─► CLEAN ─► PARSE ─► NORMALIZE ─► CLASSIFY ─┬─
 | 5 Explain | `app/pipeline/explain.py` | One JSON call per report, cached. The AI sees test data + age/sex only — **no name, no MRN**. Template text (English + Urdu) when the AI is off. |
 | 6 Guard | `app/pipeline/guard.py` | Privacy lock (other names / IDs / MRNs / "all patients" refused), diagnosis detector ("you have diabetes" → regenerate once → template), status lock (AI calling a HIGH result "normal" → template). |
 
-Services: `app/analysis.py` (assembles an Analysis), `app/chat.py` (one-patient chat), `app/upload.py`
-(PDF/photo → text, not classified), `app/corpus.py` (the 14 reports in memory). Routes only in `app/main.py`.
+Services: `app/analysis.py` (assembles an Analysis), `app/chat.py` (one-patient chat), `app/compare.py` (what changed since an earlier
+report, facts only), `app/export.py` (FHIR and CSV), `app/upload.py` (PDF/photo → text, not classified), `app/corpus.py` (the 14 reports in memory). Routes only in `app/main.py`.
 
 ## The AI layer (`app/llm/`)
 
@@ -73,7 +73,7 @@ cd backend && ../.venv/bin/pytest -q
 ```bash
 .venv/bin/python backend/scripts/usage_stats.py           # calls, avg latency, tokens, fallback rate
 ```
-Deploy: `vercel.json` serves the React build as static files and FastAPI as a Python function at `/api/*` — one link, one origin, no CORS. Set `LLM_PROVIDER`, `LLM_MODEL` and `LLM_API_KEY` in Vercel's Environment Variables.
+Deploy: `vercel.json` builds the React app, and FastAPI (a Python function on Vercel) serves both that page and `/api/*`: one link, one origin, no CORS. Set `LLM_PROVIDER`, `LLM_MODEL` and `LLM_API_KEY` in Vercel's Environment Variables.
 
 Single local server (optional): after `npm run build` in `frontend/`, the same uvicorn command also serves the built app at http://localhost:8000.
 
@@ -85,7 +85,7 @@ Single local server (optional): after `npm run build` in `frontend/`, the same u
 - Context mappings not in the glossary: `pH`/`pH Level` → Urine pH, `Protein` → Urine Protein, `Glucose (Fasting)`/`Fasting Glucose` → FBS, `Total Cholesterol` → Cholesterol, `Platelets` → Platelet Count.
 - Urgent limits are checked even when age/sex is missing (they don't depend on demographics); the app still asks for the missing data.
 - When a report must ask for demographics, it asks for **all** missing ones at once (P003 → age and sex).
-- Converted values are rounded to 1 decimal before comparing, so the shown number is the judged number.
+- Converted values are rounded to 1 decimal before comparing, so the shown number is the judged number. Units that are only another name for the same unit (`µIU/mL` = `mIU/L`) are never rounded.
 
 ## Known failure cases
 
@@ -98,3 +98,5 @@ Single local server (optional): after `npm run build` in `frontend/`, the same u
 - The diagnosis detector is pattern-based; unusual phrasings could pass it (the prompt also forbids diagnosis, and the disclaimer is always shown).
 - Rate limiting and the explanation cache are in memory, per server instance (on serverless they reset when an instance is recycled).
 - Reports for ages outside 18–100 cannot be classified (the files only have adult ranges).
+- Comparing refuses the same person if the name is spelled differently in the two reports (we prefer safe), and can't check anything if a report has no name or record number.
+- Report dates are read only as `YYYY-MM-DD`, so two reports added in the wrong order are caught only when both use it.

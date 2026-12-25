@@ -1,5 +1,5 @@
 // App shell: dark sidebar on desktop, dark top bar + bottom tabs on phones; report loading and chat.
-import { FileCode, FileSpreadsheet, House, Printer, Settings, WifiOff, Workflow } from 'lucide-react'
+import { ArrowLeftRight, FileCode, FileSpreadsheet, House, Printer, Settings, WifiOff, Workflow } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from './api'
 import { toApiError, type ApiError } from './apiError'
@@ -16,13 +16,15 @@ import { Sheet } from './components/ui/Sheet'
 import { Tour } from './components/ui/Tour'
 import { useToast } from './components/ui/toastContext'
 import { AddReportSheet } from './components/upload/AddReportSheet'
+import { CompareSheet } from './components/upload/CompareSheet'
 import { saveFile } from './lib/download'
-import { patientLine } from './lib/format'
+import { patientLine, sameName } from './lib/format'
 import { useMediaQuery, useOnline, useStoredState } from './lib/hooks'
 import { useLang, useT } from './lib/i18n'
 import { navigate, useHashRoute } from './lib/route'
 import { useChat } from './lib/useChat'
-import { useReport, type ReportTarget } from './lib/useReport'
+import { useCompare } from './lib/useCompare'
+import { useReport, type OpenReport, type ReportTarget } from './lib/useReport'
 import type { Analysis, Demographics, ExportFormat, Health, PatientSummary } from './types'
 
 const NO_OVERRIDES: Demographics = { age: null, sex: null }
@@ -78,6 +80,7 @@ export default function App() {
   const [mobileTab, setMobileTab] = useState<MobileTab>('report')
   const [patientSheet, setPatientSheet] = useState(false)
   const [addSheet, setAddSheet] = useState(false)
+  const [compareSheet, setCompareSheet] = useState(false)
   const [chatSheet, setChatSheet] = useState(false)
   const [settingsSheet, setSettingsSheet] = useState(false)
   const [largeText, setLargeText] = useStoredState('citylab.largeText', false)
@@ -90,6 +93,7 @@ export default function App() {
     setMobileTab('report')
     setPatientSheet(false)
     setChatSheet(false)
+    setCompareSheet(false)
   }
   useEffect(() => {
     window.scrollTo({ top: 0 })
@@ -104,18 +108,18 @@ export default function App() {
     }
   }, [state, toast])
 
-  // Chat
-  const chat = useChat(
-    target
-      ? {
-          key: targetKey!,
-          patientId: target.kind === 'patient' ? target.id : null,
-          reportText: target.kind === 'custom' ? target.text : null,
-          overrides: activeOverrides,
-          lang,
-        }
-      : null,
-  )
+  // The open report, as chat, compare and export send it to the API.
+  const openReport: OpenReport | null = target && {
+    key: targetKey!,
+    ref: {
+      patient_id: target.kind === 'patient' ? target.id : null,
+      report_text: target.kind === 'custom' ? target.text : null,
+      ...activeOverrides,
+    },
+    lang,
+  }
+  const chat = useChat(openReport)
+  const { comparison, earlier, compare, clear: clearComparison } = useCompare(openReport, toast.error)
 
   const analysis: Analysis | null = state.phase === 'ready' ? state.analysis : null
   const listed = route.kind === 'patient' ? (patients?.find((p) => p.id === route.id) ?? null) : null
@@ -143,17 +147,15 @@ export default function App() {
 
   const recheck = (values: Demographics) => setOverrides({ key: targetKey, values: { ...activeOverrides, ...values } })
 
+  const earlierDetails = (values: Demographics) => {
+    if (!earlier) return
+    compare({ ...earlier, age: values.age ?? earlier.age, sex: values.sex ?? earlier.sex }).catch((e: unknown) => toast.error(toApiError(e)))
+  }
+
   const exportAs = (format: ExportFormat) => {
-    if (!target) return
+    if (!openReport) return
     api
-      .exportReport(
-        {
-          patient_id: target.kind === 'patient' ? target.id : null,
-          report_text: target.kind === 'custom' ? target.text : null,
-          ...activeOverrides,
-        },
-        format,
-      )
+      .exportReport(openReport.ref, format)
       .then(saveFile)
       .catch((e: unknown) => toast.error(toApiError(e)))
   }
@@ -187,6 +189,10 @@ export default function App() {
         onTogglePipeline={setShowPipeline}
         onRecheck={recheck}
         onAsk={() => setChatSheet(true)}
+        onCompare={() => setCompareSheet(true)}
+        comparison={comparison}
+        onEarlierDetails={earlierDetails}
+        onRemoveComparison={clearComparison}
         exports={exports}
         explainError={state.explainError}
         onRetryExplain={retryExplain}
@@ -220,7 +226,9 @@ export default function App() {
               items={[
                 { label: t('nav.home'), icon: <House className="size-5" />, onSelect: () => navigate({ kind: 'home' }) },
                 { label: t('how.it.works'), icon: <Workflow className="size-5" />, onSelect: () => setShowPipeline(!showPipeline), checked: showPipeline },
-                ...(analysis ? exports : []),
+                ...(analysis
+                  ? [{ label: t('compare.title'), icon: <ArrowLeftRight className="size-5" />, onSelect: () => setCompareSheet(true) }, ...exports]
+                  : []),
                 { label: t('nav.settings'), icon: <Settings className="size-5" />, onSelect: () => setSettingsSheet(true) },
               ]}
             />
@@ -252,6 +260,14 @@ export default function App() {
       </Sheet>
 
       <AddReportSheet open={addSheet} onClose={() => setAddSheet(false)} onAnalyzed={onAnalyzed} />
+
+      <CompareSheet
+        key={targetKey}
+        open={compareSheet}
+        onClose={() => setCompareSheet(false)}
+        stored={patients?.filter((p) => p.id !== openReport?.ref.patient_id && sameName(p.name, analysis?.patient.name ?? null)) ?? []}
+        onCompare={compare}
+      />
 
       <SettingsSheet
         open={settingsSheet}

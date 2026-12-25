@@ -31,14 +31,21 @@ describe('api client', () => {
 
   it('says how long to wait when rate limited', async () => {
     network.mockResolvedValue(json({ error: 'slow down', code: 'rate_limited', retry_after: 7 }, 429))
-    await expect(api.rules()).rejects.toMatchObject({ message: 'Please wait a moment — try again in 7 s.', retryAfter: 7, requestId: 'abc' })
+    await expect(api.patients()).rejects.toMatchObject({ message: 'Please wait a moment — try again in 7 s.', retryAfter: 7, requestId: 'abc' })
   })
 
   it('never shows the server’s own words for a 500, or a proxy’s HTML page', async () => {
     network.mockResolvedValue(json({ error: 'KeyError: secret', code: 'internal_error' }, 500))
-    await expect(api.rules()).rejects.toMatchObject({ message: 'Something went wrong on our side. Please try again.' })
+    await expect(api.patients()).rejects.toMatchObject({ message: 'Something went wrong on our side. Please try again.' })
     network.mockResolvedValue(new Response('<html>', { status: 502 }))
-    await expect(api.rules()).rejects.toMatchObject({ code: 'internal_error', status: 502 })
+    await expect(api.patients()).rejects.toMatchObject({ code: 'internal_error', status: 502 })
+  })
+
+  it('passes on why two reports cannot be compared', async () => {
+    const report = { patient_id: 'P004', report_text: null, age: null, sex: null }
+    network.mockResolvedValue(json({ error: 'These two reports belong to different patients.', code: 'different_patients' }, 422))
+    await expect(api.compare({ current: report, earlier: report }, 'ur')).rejects.toMatchObject({ message: 'These two reports belong to different patients.' })
+    expect(network.mock.calls[0][0]).toBe('/api/compare?lang=ur')
   })
 
   it('names the exported file as the server does, and reads errors from it', async () => {

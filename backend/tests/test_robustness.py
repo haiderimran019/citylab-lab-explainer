@@ -34,6 +34,23 @@ def test_rate_limit_ignores_statuses_only_requests(monkeypatch) -> None:
         assert client.get("/api/patients/P001/analysis", params={"explain": "false"}).status_code == 200
 
 
+def test_reading_an_unknown_layout_counts_as_an_ai_request(monkeypatch, use_provider) -> None:
+    """Regression: explain=false skipped the limit even when the AI had to copy the test lines."""
+    fake = use_provider(FakeProvider('{"tests": [{"name": "TSH", "value": "2.5", "unit": "mIU/L"}]}'))
+    monkeypatch.setattr(limiter, "limit", 1)
+
+    def send(url: str, text: str) -> int:
+        return client.post(url, json={"report_text": text, "age": 40}).status_code
+
+    unknown, known = "The TSH came back at 2.5 mIU/L today", "TSH: 2.5 mIU/L"
+    assert send("/api/analyze?explain=false", unknown) == 200
+    assert send("/api/analyze?explain=false", unknown) == 429
+    assert send("/api/export", unknown) == 429
+    assert len(fake.calls) == 1
+    assert send("/api/analyze?explain=false", known) == 200  # Read by code alone, so never limited.
+    assert send("/api/export", known) == 200
+
+
 def test_rate_limit_is_per_ip_and_window_slides() -> None:
     rl = RateLimiter(limit=2, window_s=60)
     assert rl.hit("a", now=0) is None and rl.hit("a", now=1) is None

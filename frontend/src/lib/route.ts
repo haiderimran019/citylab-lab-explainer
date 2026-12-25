@@ -10,7 +10,7 @@ function parse(hash: string): Route {
   return { kind: 'home' }
 }
 
-export function routeHash(route: Route): string {
+function routeHash(route: Route): string {
   if (route.kind === 'patient') return `#/p/${route.id}`
   if (route.kind === 'custom') return '#/custom'
   return '#/'

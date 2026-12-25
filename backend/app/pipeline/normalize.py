@@ -107,7 +107,10 @@ def convert(value: int | float, unit_from: str | None, unit_to: str | None, test
     if not factors:
         raise UnitConversionError(f"{unit_from or 'no unit'} → {unit_to or 'no unit'}")
     rule = factors[0]
-    result = _round(value / rule.factor if rule.divide else value * rule.factor)
+    if rule.factor == 1:
+        result = value  # Another name for the same unit: rounding could move a value onto a limit.
+    else:
+        result = _round(value / rule.factor if rule.divide else value * rule.factor)
     symbol = "÷" if rule.divide else "×"
     steps = (
         f"{format_number(value)} {unit_from} {symbol} {format_number(rule.factor)} "

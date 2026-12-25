@@ -43,7 +43,7 @@ Patients get lab reports full of numbers they can't understand. This assistant r
 | NFR6 | Auditability: every LLM call is logged with the real provider and model; the log is append-only. |
 | NFR7 | Privacy: no prompts or patient data in logs; no cross-patient answers. |
 | NFR8 | Usability: works on mobile; color plus text labels (not color alone); plain words. |
-| NFR9 | Portability: one-command run via Docker Compose. |
+| NFR9 | Portability: one-command run via Docker. |
 
 ## 6. Safety rules (from `1_lab_safety_rules.md`, must always hold)
 1. Never disclose another patient's records.
